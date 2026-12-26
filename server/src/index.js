@@ -92,19 +92,13 @@ function hydrateOrder(row) {
 }
 
 function buildWhatsAppUrl(order, settings) {
-  const num = (settings.whatsapp_number || '919486171001').replace(/[^\d]/g, '');
+  const num = '919486171001';
   const siteUrl = (settings.website_url || 'https://skptrophies.in').replace(/\/$/, '');
   const linkLines = order.items.map((it) => {
     const prodLink = it.product_url || `${siteUrl}/product/${String(it.sku || '').toLowerCase()}/`;
     return `🔗 Link: ${prodLink}`;
   });
-  const lines = [
-    ...linkLines,
-    `🌐 Order Site: ${siteUrl}`,
-    `📞 Contact: 9486247284 / 9486171001`,
-    `💬 WhatsApp: 9486171001`,
-  ];
-  return `https://wa.me/${num}?text=${encodeURIComponent(lines.join('\n'))}`;
+  return `https://wa.me/${num}?text=${encodeURIComponent(linkLines.join('\n'))}`;
 }
 
 // Health
