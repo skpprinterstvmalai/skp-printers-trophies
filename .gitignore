@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+app/node_modules/
+server/node_modules/
+
+# Build & Export artifacts (APK is attached via GitHub Releases)
+*.apk
+*.aab
+app/dist/
+app/.expo/
+app/android/.gradle/
+app/android/build/
+app/android/app/build/
+app/android/app/.cxx/
+app/android/local.properties
+app/ios/Pods/
+
+# Local runtime data & uploads
+server/data/*.db
+server/data/*.db-wal
+server/data/*.db-shm
+server/uploads/*
+!server/uploads/.gitkeep
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
