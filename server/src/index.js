@@ -92,19 +92,35 @@ function hydrateOrder(row) {
 }
 
 function buildWhatsAppUrl(order, settings) {
-  const num = (settings.whatsapp_number || '919486171001').replace(/[^\d]/g, '');
-  const siteUrl = (settings.website_url || 'https://skptrophies.in').replace(/\/$/, '');
-  const linkLines = order.items.map((it) => {
-    const prodLink = it.product_url || `${siteUrl}/product/${String(it.sku || '').toLowerCase()}/`;
-    return `🔗 Link: ${prodLink}`;
+  const num = '919486171001';
+  const itemLines = order.items.map((it, idx) => {
+    const label = it.name_en || it.sku;
+    const skuPart = it.sku && label !== it.sku ? ` (${it.sku})` : '';
+    const variantPart = it.variant_label ? ` • ${it.variant_label}` : '';
+    const printPart = it.include_printing ? `\n   Print: ${String(it.printing_sheet || 'gold').toUpperCase()} sheet` : '';
+    return `${idx + 1}. ${label}${skuPart}${variantPart}\n   Qty: ${it.quantity} × ₹${it.unit_price} = ₹${it.line_total}${printPart}`;
   });
+  const addrParts = [order.address, order.city, order.pincode].filter(Boolean).join(', ');
   const lines = [
-    ...linkLines,
-    `🌐 Order Site: ${siteUrl}`,
-    `📞 Contact: 9486247284 / 9486171001`,
-    `💬 WhatsApp: 9486171001`,
+    `${settings.store_name || 'SKP Printers & Trophies'} - New Order`,
+    order.order_number ? `Order ID: ${order.order_number}` : '',
+    '',
+    'Items:',
+    ...itemLines,
+    '',
+    `Subtotal: ₹${order.subtotal}`,
+    order.printing_total > 0 ? `Printing: ₹${order.printing_total}` : '',
+    `Shipping: ${order.shipping_fee === 0 ? 'FREE' : `₹${order.shipping_fee}`}`,
+    `GST (18%): ₹${order.gst_amount}`,
+    `Total Amount: ₹${order.total_amount}`,
+    '',
+    'Customer Details:',
+    `Name: ${order.customer_name}`,
+    `Phone: ${order.customer_phone}`,
+    `Address: ${addrParts || (order.delivery_mode === 'pickup' ? 'Store Pickup' : 'Not provided')}`,
   ];
-  return `https://wa.me/${num}?text=${encodeURIComponent(lines.join('\n'))}`;
+  const msg = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
 }
 
 // Health
