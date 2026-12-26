@@ -94,55 +94,16 @@ function hydrateOrder(row) {
 function buildWhatsAppUrl(order, settings) {
   const num = (settings.whatsapp_number || '919486171001').replace(/[^\d]/g, '');
   const siteUrl = (settings.website_url || 'https://skptrophies.in').replace(/\/$/, '');
+  const linkLines = order.items.map((it) => {
+    const prodLink = it.product_url || `${siteUrl}/product/${String(it.sku || '').toLowerCase()}/`;
+    return `🔗 Link: ${prodLink}`;
+  });
   const lines = [
-    `*SKP Printers & Trophies — Order Bill*`,
-    `━━━━━━━━━━━━━━━━━━`,
-    `*Order ID:* ${order.order_number}`,
-    `*Customer:* ${order.customer_name} (${order.customer_phone})`,
-    `*Delivery:* ${
-      order.delivery_mode === 'pickup'
-        ? 'Store Pickup'
-        : `${order.address || ''}${order.city ? `, ${order.city}` : ''}${order.pincode ? ` - ${order.pincode}` : ''}`
-    }`,
-    order.gstin ? `*GSTIN:* ${order.gstin}` : '',
-    `━━━━━━━━━━━━━━━━━━`,
-    `*Items Ordered:*`,
-    ...order.items.flatMap((it, idx) => {
-      const displayName =
-        it.name_en && it.name_en.trim().toLowerCase() !== String(it.sku || '').trim().toLowerCase()
-          ? `${it.name_en} (${it.sku})`
-          : `${it.sku || it.name_en}`;
-      const sizeText = it.size_label || it.variant_label || '';
-      const stockInfo =
-        it.stock_qty !== undefined
-          ? `Stock Available: ${it.stock_qty} Qty${
-              it.stock_remaining !== undefined ? ` (${it.stock_remaining} left)` : ''
-            }`
-          : '';
-      const prodLink = it.product_url || `${siteUrl}/product/${String(it.sku || '').toLowerCase()}/`;
-      return [
-        `${idx + 1}. *${displayName}*${sizeText ? ` • ${sizeText}` : ''}`,
-        `   Qty: ${it.quantity} × ₹${it.unit_price} = *₹${it.line_total}*`,
-        stockInfo ? `   📦 ${stockInfo}` : '',
-        it.include_printing ? `   🖨 Print: ${String(it.printing_sheet || 'gold').toUpperCase()} sheet` : '',
-        it.custom_text ? `   📝 Matter: ${it.custom_text}` : '',
-        `   🔗 Link: ${prodLink}`,
-      ].filter(Boolean);
-    }),
-    `━━━━━━━━━━━━━━━━━━`,
-    order.subtotal !== undefined ? `Subtotal: ₹${order.subtotal}` : '',
-    order.printing_total > 0 ? `Printing: ₹${order.printing_total}` : '',
-    order.shipping_fee !== undefined
-      ? `Shipping: ${order.shipping_fee === 0 ? 'FREE' : `₹${order.shipping_fee}`}`
-      : '',
-    order.gst_amount !== undefined ? `GST (18%): ₹${order.gst_amount}` : '',
-    `*Grand Total: ₹${order.total_amount}* (${String(order.payment_method || 'upi').toUpperCase()})`,
-    order.notes ? `Notes: ${order.notes}` : '',
-    `━━━━━━━━━━━━━━━━━━`,
+    ...linkLines,
     `🌐 Order Site: ${siteUrl}`,
     `📞 Contact: 9486247284 / 9486171001`,
     `💬 WhatsApp: 9486171001`,
-  ].filter(Boolean);
+  ];
   return `https://wa.me/${num}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
