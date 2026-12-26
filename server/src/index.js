@@ -93,20 +93,56 @@ function hydrateOrder(row) {
 
 function buildWhatsAppUrl(order, settings) {
   const num = (settings.whatsapp_number || '919486171001').replace(/[^\d]/g, '');
+  const siteUrl = (settings.website_url || 'https://skptrophies.in').replace(/\/$/, '');
   const lines = [
-    `Hello SKP Printers & Trophies!`,
-    `Order ID: ${order.order_number}`,
-    `Customer: ${order.customer_name} (${order.customer_phone})`,
-    `Mode: ${order.delivery_mode === 'pickup' ? 'Store Pickup' : 'Courier Delivery'}`,
-    `--- Items ---`,
-    ...order.items.map(
-      (it) =>
-        `• ${it.name_en} (${it.sku}) × ${it.quantity} = ₹${it.line_total}` +
-        (it.include_printing ? ` [Print: ${it.printing_sheet.toUpperCase()} sheet]` : '') +
-        (it.custom_text ? `\n  Matter: ${it.custom_text}` : '')
-    ),
-    `Total: ₹${order.total_amount} (${order.payment_method.toUpperCase()})`,
-  ];
+    `*SKP Printers & Trophies — Order Bill*`,
+    `━━━━━━━━━━━━━━━━━━`,
+    `*Order ID:* ${order.order_number}`,
+    `*Customer:* ${order.customer_name} (${order.customer_phone})`,
+    `*Delivery:* ${
+      order.delivery_mode === 'pickup'
+        ? 'Store Pickup'
+        : `${order.address || ''}${order.city ? `, ${order.city}` : ''}${order.pincode ? ` - ${order.pincode}` : ''}`
+    }`,
+    order.gstin ? `*GSTIN:* ${order.gstin}` : '',
+    `━━━━━━━━━━━━━━━━━━`,
+    `*Items Ordered:*`,
+    ...order.items.flatMap((it, idx) => {
+      const displayName =
+        it.name_en && it.name_en.trim().toLowerCase() !== String(it.sku || '').trim().toLowerCase()
+          ? `${it.name_en} (${it.sku})`
+          : `${it.sku || it.name_en}`;
+      const sizeText = it.size_label || it.variant_label || '';
+      const stockInfo =
+        it.stock_qty !== undefined
+          ? `Stock Available: ${it.stock_qty} Qty${
+              it.stock_remaining !== undefined ? ` (${it.stock_remaining} left)` : ''
+            }`
+          : '';
+      const prodLink = it.product_url || `${siteUrl}/product/${String(it.sku || '').toLowerCase()}/`;
+      return [
+        `${idx + 1}. *${displayName}*${sizeText ? ` • ${sizeText}` : ''}`,
+        `   Qty: ${it.quantity} × ₹${it.unit_price} = *₹${it.line_total}*`,
+        stockInfo ? `   📦 ${stockInfo}` : '',
+        it.include_printing ? `   🖨 Print: ${String(it.printing_sheet || 'gold').toUpperCase()} sheet` : '',
+        it.custom_text ? `   📝 Matter: ${it.custom_text}` : '',
+        `   🔗 Link: ${prodLink}`,
+      ].filter(Boolean);
+    }),
+    `━━━━━━━━━━━━━━━━━━`,
+    order.subtotal !== undefined ? `Subtotal: ₹${order.subtotal}` : '',
+    order.printing_total > 0 ? `Printing: ₹${order.printing_total}` : '',
+    order.shipping_fee !== undefined
+      ? `Shipping: ${order.shipping_fee === 0 ? 'FREE' : `₹${order.shipping_fee}`}`
+      : '',
+    order.gst_amount !== undefined ? `GST (18%): ₹${order.gst_amount}` : '',
+    `*Grand Total: ₹${order.total_amount}* (${String(order.payment_method || 'upi').toUpperCase()})`,
+    order.notes ? `Notes: ${order.notes}` : '',
+    `━━━━━━━━━━━━━━━━━━`,
+    `🌐 Order Site: ${siteUrl}`,
+    `📞 Contact: 9486247284 / 9486171001`,
+    `💬 WhatsApp: 9486171001`,
+  ].filter(Boolean);
   return `https://wa.me/${num}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
@@ -418,6 +454,18 @@ app.post('/api/orders', optionalAuth, (req, res) => {
 
     db.exec('COMMIT;');
     const created = hydrateOrder(db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId));
+    created.items = created.items.map((it, idx) => {
+      const p = preparedItems[idx]?.product;
+      const before = p ? Number(p.stock_qty || 0) : undefined;
+      const after = before !== undefined ? Math.max(0, before - Number(it.quantity || 1)) : undefined;
+      return {
+        ...it,
+        size_label: p?.size_label || it.variant_label,
+        stock_qty: before,
+        stock_remaining: after,
+        product_url: p?.product_url || `https://skptrophies.in/product/${String(it.sku || '').toLowerCase()}/`,
+      };
+    });
     res.status(201).json({ order: created, whatsapp_url: buildWhatsAppUrl(created, settings) });
   } catch (err) {
     db.exec('ROLLBACK;');
