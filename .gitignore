@@ -22,6 +22,14 @@ server/data/*.db-shm
 server/uploads/*
 !server/uploads/.gitkeep
 
+# Release signing secrets (NEVER commit production keystores)
+*.jks
+*.keystore
+!app/android/app/debug.keystore
+keystore.properties
+release-signing.properties
+*.idsig
+
 # Logs & OS
 *.log
 .DS_Store
